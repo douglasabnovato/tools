@@ -246,23 +246,18 @@
     gap: 0.5rem;
   }
 
-  /* Abas flexíveis (tools#71): com a base 0, dividem o espaço entre a marca e o tema, e a 1ª linha nunca quebra
-     depois da carga (antes, a troca da fonte a empurrava para 2 linhas: CLS 0,425 a 420 px com o texto a 125%). As
-     reticências são o último caso (tradução automática); o nome acessível da aba continua inteiro. */
+  /* Abas flexíveis (tools#71): ocupam o espaço entre a marca e o tema, a partir do tamanho do próprio nome. O nome
+     nunca é cortado: se o texto crescer (espaçamento da W-1.4.12, tradução automática), a linha quebra em vez de pôr
+     reticências (R19 do Esp UX/UI do #74, achado 1). Com a fonte reserva medida (layout.css), essa quebra é a mesma
+     antes e depois da carga da Inter, então não há salto (antes: CLS 0,425 a 420 px com o texto a 125%). */
   .tabs {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 1 auto;
   }
 
-  /* Base no tamanho do texto: cada aba cresce e encolhe a partir do próprio nome, e "Hospedagens" (a mais larga) não
-     é cortada enquanto as 2 couberem no total. */
   .tab {
     flex: 1 1 auto;
-    min-width: 0;
     padding-inline: 0.6rem;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 
