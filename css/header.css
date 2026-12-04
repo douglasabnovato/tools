@@ -246,8 +246,37 @@
     gap: 0.5rem;
   }
 
+  /* Abas flexíveis (tools#71): com a base 0, dividem o espaço entre a marca e o tema, e a 1ª linha nunca quebra
+     depois da carga (antes, a troca da fonte a empurrava para 2 linhas: CLS 0,425 a 420 px com o texto a 125%). As
+     reticências são o último caso (tradução automática); o nome acessível da aba continua inteiro. */
+  .tabs {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Base no tamanho do texto: cada aba cresce e encolhe a partir do próprio nome, e "Hospedagens" (a mais larga) não
+     é cortada enquanto as 2 couberem no total. */
   .tab {
+    flex: 1 1 auto;
+    min-width: 0;
     padding-inline: 0.6rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Onde marca, abas e tema não cabem numa linha (358 px com o texto a 100%; em em, acompanha o tamanho de texto do
+   navegador), a marca e o tema ficam na 1ª linha e as abas descem inteiras para a 2ª, sem reticências (W-1.4.10). */
+@media (max-width: 22.4em) {
+  .icon-btn#alternar-tema {
+    margin-left: auto;
+  }
+
+  .tabs {
+    order: 2;
+    flex-basis: 100%;
+    margin-left: 0;
   }
 }
 
