@@ -268,10 +268,15 @@
     margin-left: auto;
   }
 
+  /* Com o texto do navegador a 150% ou mais, as 2 abas não cabem lado a lado nem na linha toda (a 320 px, a 2ª ia
+     até 352 px e era cortada): elas quebram, uma por linha (R19 do Esp UX/UI, reconferência do #74). O raio de 26 px
+     é a pílula numa linha e um retângulo arredondado em duas. */
   .tabs {
     order: 2;
     flex-basis: 100%;
+    flex-wrap: wrap;
     margin-left: 0;
+    border-radius: 26px;
   }
 }
 
