@@ -19,7 +19,14 @@ function regras(css) {
       if (css[fim] === "{") nivel++;
       else if (css[fim] === "}") nivel--;
     }
-    const seletor = css.slice(i, abre).trim().replace(/\s+/g, " ");
+    let seletor = css.slice(i, abre).trim().replace(/\s+/g, " ");
+    /* No @media, "(max-width:22.4em)" e "( max-width : 22.4em )" valem o mesmo (R19 do #76, N5). */
+    if (seletor.startsWith("@media")) {
+      seletor = seletor
+        .replace(/\(\s*/g, "(")
+        .replace(/\s*\)/g, ")")
+        .replace(/\s*:\s*/g, ": ");
+    }
     const corpo = css.slice(abre + 1, fim - 1);
     const filhas = seletor.startsWith("@media") ? regras(corpo) : [];
     const declaracoes = new Map();
@@ -32,7 +39,8 @@ function regras(css) {
             d
               .slice(p + 1)
               .trim()
-              .replace(/\s+/g, " "),
+              .replace(/\s+/g, " ")
+              .replace(/\s*!important$/, ""), // o !important não muda o valor (R19 do #76, N4)
           );
       }
     }
@@ -46,6 +54,14 @@ const layout = regras(ler("layout.css"));
 const header = regras(ler("header.css"));
 const todas = (lista) => lista.flatMap((r) => [r, ...todas(r.filhas)]);
 const regra = (lista, seletor) => lista.find((r) => r.seletor === seletor);
+
+/** Uma regra que recortaria o conteúdo: overflow com hidden ou clip, ou contain com pintura. */
+function naoCorta(r) {
+  for (const p of ["overflow", "overflow-x", "overflow-y"]) {
+    assert.doesNotMatch(r.declaracoes.get(p) ?? "", /hidden|clip/, `${r.seletor}: ${p}`);
+  }
+  assert.doesNotMatch(r.declaracoes.get("contain") ?? "", /paint|strict|content/, `${r.seletor}: contain`);
+}
 
 /* Os valores medidos no Chromium em 04/12/2026 (o comentário do layout.css explica como). Quem medir de novo atualiza
    o CSS e esta tabela juntos. */
@@ -82,10 +98,13 @@ test("as abas do cabeçalho nunca cortam o nome (W-1.4.12) e descem inteiras na 
   for (const r of todas(header).filter((r) => ehAba(r.seletor))) {
     assert.ok(!r.declaracoes.has("text-overflow"), `${r.seletor}: text-overflow`);
     assert.ok(!r.declaracoes.has("max-width"), `${r.seletor}: max-width`);
-    for (const p of ["overflow", "overflow-x"]) {
-      assert.doesNotMatch(r.declaracoes.get(p) ?? "", /hidden|clip/, `${r.seletor}: ${p}`);
-    }
+    /* Largura fixa: o nome maior (W-1.4.12) vaza ou é cortado. Só a largura do próprio conteúdo vale (N3). */
+    assert.match(r.declaracoes.get("width") ?? "auto", /^(auto|(min-|max-|fit-)content)$/, `${r.seletor}: width`);
+    naoCorta(r);
   }
+  /* O pai também corta o nome da aba (R19 do #76, N1). */
+  const ehPai = (seletor) => seletor.split(",").some((s) => /(^|\s)\.(tabs|header-inner)(?![\w-])/.test(s.trim()));
+  for (const r of todas(header).filter((r) => ehPai(r.seletor))) naoCorta(r);
   const estreito = regra(header, "@media (max-width: 22.4em)");
   assert.ok(estreito, "falta a consulta em em que desce as abas para a 2ª linha");
   const abas = regra(estreito.filhas, ".tabs");
