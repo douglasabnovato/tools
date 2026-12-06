@@ -3,7 +3,7 @@
 
    O document é simulado (sem jsdom), como no identificacao.test.js: só o que o renderer.js usa. A tela é lida pelo que
    ele escreve: os chips pressionados, o texto do contador e os nomes dos cards. */
-import { test, beforeEach, afterEach } from "node:test";
+import { test, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../js/renderer.js";
 import { TODAS, filtrarCatalogo, contarCategorias, contarPrecos } from "../js/filtros.js";
@@ -430,4 +430,42 @@ test("tools#81: um valor do link que nem a API conhece continua Todas, e o outro
   assert.equal(pressionado("filtros"), SO_NA_API.category);
   assert.equal(pressionado("filtro-preco"), TODAS);
   assert.deepEqual(nomes(), ["Nova 1", "Nova 2"]);
+});
+
+test("tools#81: digitar na busca antes da API também vence o link (R19 do #83, item 1)", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    abrir(LINK);
+    const app = createApp({ toolsList, hostsList });
+    pagina.el("busca").value = BUSCA;
+    pagina.el("busca").ouvintes.input.forEach((f) => f());
+    mock.timers.tick(250);
+    assert.equal(location.search, `?q=${BUSCA}`, "a busca reescreve o endereço sem o filtro que estava em Todas");
+
+    app.usarDados({ toolsList: comNovos, hostsList });
+
+    assert.equal(pressionado("filtros"), TODAS);
+    assert.equal(pressionado("filtro-preco"), TODAS);
+    assert.deepEqual(
+      nomes(),
+      filtrados(comNovos, { busca: BUSCA })
+        .slice(0, 12)
+        .map((i) => i.title),
+    );
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("tools#81: o X da busca antes da API também vence o link", () => {
+  abrir(`${LINK}&q=${BUSCA}`);
+  const app = createApp({ toolsList, hostsList });
+  clicar("limpar-busca");
+  assert.equal(location.search, "", "o X reescreve o endereço");
+
+  app.usarDados({ toolsList: comNovos, hostsList });
+
+  assert.equal(pressionado("filtros"), TODAS);
+  assert.equal(pressionado("filtro-preco"), TODAS);
+  assert.equal(contador(), `Exibindo 12 de ${comNovos.length} ferramentas`);
 });

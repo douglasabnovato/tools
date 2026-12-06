@@ -399,8 +399,9 @@ export function createApp({ toolsList, hostsList }) {
   /* Troca as listas (ex.: a API respondeu depois da cópia local) mantendo seção, filtro, busca e paginação.
      Não religa eventos: ligarEventos roda uma vez só, em iniciar.
      O filtro vem da URL, e não do estado: um ?c= ou ?preco= que só existe na API virou Todas no lerUrl, mas continua no
-     endereço até a pessoa mexer nos filtros (cada mexida reescreve a URL pelo sincronizarUrl). Assim o link volta a
-     valer quando a API chega, e o que a pessoa escolheu antes dela não se desfaz (tools#81). */
+     endereço até a pessoa mexer na tela: um chip, a aba, Limpar filtros, a busca, o X da busca e o Esc
+     reescrevem a URL pelo sincronizarUrl. Assim o link volta a valer quando a API chega, e o que a pessoa escolheu
+     antes dela não se desfaz (tools#81). */
   function usarDados(dados) {
     secoes.tools.lista = dados.toolsList;
     secoes.host.lista = dados.hostsList;
