@@ -145,6 +145,9 @@ export function createApp({ toolsList, hostsList }) {
     const no = el.modelo.content.cloneNode(true);
     const link = no.querySelector(".card");
     const img = no.querySelector("img");
+    /* A identidade do item, para devolver o foco ao card redesenhado: o endereço muda quando a API traz o slug e o
+       detalhe, e dois itens podem ter o mesmo site (tools#82, R19 do #84). */
+    link.dataset.id = item.title;
 
     if (item.slug && item.detalhe) {
       /* Item com página de detalhe: abre detalhe.html na mesma aba. */
@@ -192,11 +195,18 @@ export function createApp({ toolsList, hostsList }) {
   function desenharVazio() {
     const caixa = document.createElement("div");
     caixa.className = "empty";
-    caixa.innerHTML = `
-      <h2>Nada encontrado</h2>
-      <p>Nenhuma ${secoes[estado.secao].singular} corresponde aos filtros atuais.</p>
-      <button type="button" class="btn-more" data-acao="limpar">Limpar filtros</button>`;
+    const titulo = document.createElement("h2");
+    titulo.textContent = "Nada encontrado";
+    const texto = document.createElement("p");
+    texto.textContent = `Nenhuma ${secoes[estado.secao].singular} corresponde aos filtros atuais.`;
+    const limpar = document.createElement("button");
+    limpar.type = "button";
+    limpar.className = "btn-more";
+    limpar.dataset.acao = "limpar";
+    limpar.textContent = "Limpar filtros";
+    caixa.append(titulo, texto, limpar);
     el.catalogo.replaceChildren(caixa);
+    return limpar;
   }
 
   /* Atualiza o contador de resultados e os controles de paginação. */
@@ -213,13 +223,17 @@ export function createApp({ toolsList, hostsList }) {
   function renderizar() {
     const filtrados = filtrar();
     const visiveis = filtrados.slice(0, estado.visiveis);
-    /* O card com foco, pelo endereço: o card redesenhado é outro elemento (tools#82). */
-    const endereco = focoDentro(el.catalogo)?.href;
+    /* O card com foco: o card redesenhado é outro elemento (tools#82). Guarda a identidade e a posição dele. */
+    const focado = focoDentro(el.catalogo);
+    const id = focado?.dataset.id;
+    const posicao = id === undefined ? -1 : [...el.catalogo.children].indexOf(focado);
 
     if (observador) observador.disconnect();
 
     if (filtrados.length === 0) {
-      desenharVazio();
+      const limpar = desenharVazio();
+      /* O card com foco sumiu com a lista: o foco vai ao "Limpar filtros" (R19 do #84). */
+      if (id !== undefined) limpar.focus();
       atualizarControles(0, 0);
       return;
     }
@@ -228,9 +242,13 @@ export function createApp({ toolsList, hostsList }) {
     visiveis.forEach((item) => fragmento.appendChild(criarCard(item)));
 
     el.catalogo.replaceChildren(fragmento);
-    /* Se o card continua na lista, o foco volta a ele. Só a API muda a grade com o foco num card: o clique num chip e a
-       busca deixam o foco fora dela. */
-    if (endereco) [...el.catalogo.children].find((c) => c.href === endereco)?.focus();
+    /* Se o item continua na lista, o foco volta ao card dele. Se saiu, vai ao card da mesma posição, ou ao último, e
+       não ao body (R19 do #84). Só a API muda a grade com o foco num card: o clique num chip e a busca deixam o foco fora
+       dela. */
+    if (id !== undefined) {
+      const cards = [...el.catalogo.children];
+      (cards.find((c) => c.dataset.id === id) ?? cards[Math.min(posicao, cards.length - 1)]).focus();
+    }
     el.catalogo.classList.remove("grid-enter");
     void el.catalogo.offsetWidth;
     el.catalogo.classList.add("grid-enter");
@@ -383,8 +401,12 @@ export function createApp({ toolsList, hostsList }) {
     });
 
     el.verMais.addEventListener("click", () => {
+      const antes = el.catalogo.children.length;
+      const noBotao = document.activeElement === el.verMais;
       estado.visiveis += INCREMENTO;
       renderizar();
+      /* O foco vai ao 1º card novo, o padrão do "carregar mais": no fim da lista, o botão some (R19 do #84). */
+      if (noBotao) el.catalogo.children[antes]?.focus();
     });
 
     el.tema.addEventListener("click", () => {

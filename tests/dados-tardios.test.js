@@ -561,12 +561,90 @@ test("foco: Limpar filtros, com o foco nele, leva o foco para a busca", () => {
   abrir("?q=zzzz-nada");
   createApp({ toolsList, hostsList });
   assert.equal(contador(), "Nenhuma ferramenta encontrada");
-  /* O desenharVazio escreve o botão por innerHTML; aqui ele entra à mão na caixa vazia. */
-  const botao = new No("button");
-  botao.dataset.acao = "limpar";
-  pagina.el("catalogo").filhos[0].filhos.push(botao);
+  const botao = pagina.el("catalogo").filhos[0].filhos.at(-1);
+  assert.equal(botao.dataset.acao, "limpar");
   botao.focus();
   clicar("catalogo", botao);
   assert.equal(comFoco(), pagina.el("busca"));
   assert.ok(nomes().length > 0);
+});
+
+/* R19 do Esp QA do #84: o card pela identidade do item, e um destino quando ele some. */
+const cards = () => pagina.el("catalogo").filhos;
+const comDetalhe = toolsList.map((i) => ({ ...i, slug: i.title.toLowerCase().replace(/\W+/g, "-"), detalhe: true }));
+
+test("foco: a API traz o slug e o detalhe, o endereço do card muda, e o foco volta ao card do mesmo item", () => {
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+  const velho = cards()[2];
+  velho.focus();
+  /* A API também tira o 1º item: o card do mesmo item muda de posição, e só a identidade o acha. */
+  app.usarDados({ toolsList: comDetalhe.slice(1), hostsList });
+  assert.notEqual(comFoco(), velho);
+  assert.equal(comFoco(), cards()[1]);
+  assert.equal(comFoco().dataset.id, velho.dataset.id);
+  assert.notEqual(comFoco().href, velho.href, "o endereço mudou");
+});
+
+test("foco: dois itens com o mesmo site, e o foco volta ao card certo", () => {
+  const sites = toolsList.map((i) => i.site_url);
+  const repetido = sites.find((s, i) => sites.indexOf(s) !== i);
+  assert.ok(repetido, "guarda: a lista tem um site repetido");
+  /* Os 2 itens do mesmo site vão para o começo da lista, para estarem juntos na tela. */
+  const doSite = toolsList.filter((i) => i.site_url === repetido);
+  const [, segundo] = doSite;
+  const lista = [...doSite, ...toolsList.filter((i) => i.site_url !== repetido)];
+  abrir();
+  const app = createApp({ toolsList: lista, hostsList });
+  const velho = cards().find((c) => c.dataset.id === segundo.title);
+  assert.ok(velho && cards().filter((c) => c.href === velho.href).length === 2, "os 2 na tela");
+  velho.focus();
+  app.usarDados({ toolsList: lista, hostsList });
+  assert.equal(comFoco().dataset.id, segundo.title);
+});
+
+test("foco: o card com foco sai da lista da API, e o foco vai ao card da mesma posição", () => {
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+  const velho = cards()[1];
+  velho.focus();
+  app.usarDados({ toolsList: toolsList.filter((i) => i.title !== velho.dataset.id), hostsList });
+  assert.ok(!cards().some((c) => c.dataset.id === velho.dataset.id), "o item saiu");
+  assert.equal(comFoco(), cards()[1]);
+});
+
+test("foco: o último card com foco sai, e o foco vai ao novo último", () => {
+  /* Uma categoria com menos cards que uma página, para o último da tela ser o último da lista. */
+  const [poucos] = contarCategorias(toolsList).find(([, n]) => n >= 3 && n < 12);
+  abrir(`?c=${encodeURIComponent(poucos)}`);
+  const app = createApp({ toolsList, hostsList });
+  const velho = cards().at(-1);
+  assert.ok(cards().length >= 3 && cards().length < 12);
+  velho.focus();
+  app.usarDados({ toolsList: toolsList.filter((i) => i.title !== velho.dataset.id), hostsList });
+  assert.equal(comFoco(), cards().at(-1));
+});
+
+test("foco: a API esvazia a lista com o foco num card, e ele vai ao Limpar filtros", () => {
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+  cards()[0].focus();
+  app.usarDados({ toolsList: [], hostsList });
+  assert.equal(contador(), "Nenhuma ferramenta encontrada");
+  assert.equal(comFoco().dataset.acao, "limpar");
+  assert.ok(pagina.el("catalogo").contains(comFoco()));
+});
+
+test("foco: o Ver mais leva o foco ao 1º card novo, e só se o foco estava nele", () => {
+  abrir();
+  createApp({ toolsList, hostsList });
+  const verMais = pagina.el("ver-mais");
+  verMais.focus();
+  clicar("ver-mais", verMais);
+  assert.equal(cards().length, 24);
+  assert.equal(comFoco(), cards()[12]);
+  /* Com o foco fora (o clique do mouse no Safari não foca o botão), nada se move. */
+  pagina.el("busca").focus();
+  clicar("ver-mais", verMais);
+  assert.equal(comFoco(), pagina.el("busca"));
 });
