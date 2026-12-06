@@ -97,8 +97,25 @@ export function createApp({ toolsList, hostsList }) {
     const naCobranca = filtrarCatalogo(lista, { preco: estado.preco });
     const naCategoria = filtrarCatalogo(lista, { categoria: estado.categoria });
 
+    const chip = focoDentro(el.filtros) ?? focoDentro(el.filtroPreco);
+    const campo = chip && ("categoria" in chip.dataset ? "categoria" : "preco");
+    const valor = chip?.dataset[campo];
+
     el.filtros.replaceChildren(...barra("categoria", "Todas", naCobranca.length, contarCategorias(naCobranca)));
     el.filtroPreco.replaceChildren(...barra("preco", "Qualquer cobrança", naCategoria.length, contarPrecos(naCategoria)));
+
+    /* O chip redesenhado é outro elemento: o foco volta ao chip novo de mesmo valor. Se o valor sumiu (a API não o tem),
+       vai para o primeiro chip da mesma barra, e não para o body (WCAG 2.4.3, tools#82). */
+    if (chip) {
+      const chips = [...(campo === "categoria" ? el.filtros : el.filtroPreco).children];
+      (chips.find((c) => c.dataset[campo] === valor) ?? chips[0])?.focus();
+    }
+  }
+
+  /* O elemento com foco, se ele está dentro do contêiner que vai ser redesenhado; senão, null (tools#82). */
+  function focoDentro(conteiner) {
+    const ativo = document.activeElement;
+    return ativo && ativo !== conteiner && conteiner.contains(ativo) ? ativo : null;
   }
 
   /* Botões de uma barra. O filtro ativo continua na barra mesmo com 0 itens, para poder ser desmarcado. */
@@ -196,6 +213,8 @@ export function createApp({ toolsList, hostsList }) {
   function renderizar() {
     const filtrados = filtrar();
     const visiveis = filtrados.slice(0, estado.visiveis);
+    /* O card com foco, pelo endereço: o card redesenhado é outro elemento (tools#82). */
+    const endereco = focoDentro(el.catalogo)?.href;
 
     if (observador) observador.disconnect();
 
@@ -209,6 +228,9 @@ export function createApp({ toolsList, hostsList }) {
     visiveis.forEach((item) => fragmento.appendChild(criarCard(item)));
 
     el.catalogo.replaceChildren(fragmento);
+    /* Se o card continua na lista, o foco volta a ele. Só a API muda a grade com o foco num card: o clique num chip e a
+       busca deixam o foco fora dela. */
+    if (endereco) [...el.catalogo.children].find((c) => c.href === endereco)?.focus();
     el.catalogo.classList.remove("grid-enter");
     void el.catalogo.offsetWidth;
     el.catalogo.classList.add("grid-enter");
@@ -328,6 +350,8 @@ export function createApp({ toolsList, hostsList }) {
 
     el.catalogo.addEventListener("click", (evento) => {
       if (!evento.target.closest('[data-acao="limpar"]')) return;
+      /* O botão some com a lista cheia de novo: quem estava nele vai para a busca, e não para o body (tools#82). */
+      const noBotao = focoDentro(el.catalogo);
       estado.categoria = TODAS;
       estado.preco = TODAS;
       estado.busca = "";
@@ -336,6 +360,7 @@ export function createApp({ toolsList, hostsList }) {
       montarFiltros();
       renderizar();
       sincronizarUrl();
+      if (noBotao) el.busca.focus();
     });
 
     el.busca.addEventListener(

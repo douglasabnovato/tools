@@ -48,7 +48,16 @@ class No {
     this.filhos.push(...nos);
   }
   after() {}
-  focus() {}
+  /* O foco é do document, como no navegador: o renderer o lê em document.activeElement (tools#82). */
+  focus() {
+    document.activeElement = this;
+  }
+  contains(no) {
+    return this.filhos.some((f) => f === no || f.contains?.(no));
+  }
+  get children() {
+    return this.filhos;
+  }
   get offsetWidth() {
     return 0;
   }
@@ -468,4 +477,96 @@ test("tools#81: o X da busca antes da API também vence o link", () => {
   assert.equal(pressionado("filtros"), TODAS);
   assert.equal(pressionado("filtro-preco"), TODAS);
   assert.equal(contador(), `Exibindo 12 de ${comNovos.length} ferramentas`);
+});
+
+/* tools#82 (WCAG 2.4.3): o chip ou o card redesenhado é outro elemento. Sem devolver o foco, quem usa o teclado cai
+   no body a cada clique num chip e quando a API chega. O document simulado guarda o foco em activeElement; a prova com
+   o navegador de verdade (Tab e Enter) fica para o e2e do #58. */
+const comFoco = () => document.activeElement;
+const chipDe = (barra, valor) => pagina.el(barra).filhos.find((c) => (c.dataset.categoria ?? c.dataset.preco) === valor);
+const RARA = contarCategorias(toolsList).at(-1)[0];
+const semRara = toolsList.filter((i) => i.category !== RARA);
+
+test("foco: os dados têm chips e cards para o teste", () => {
+  /* Guarda de N: com uma barra de 1 chip, voltar ao "primeiro" seria o mesmo que voltar ao certo. */
+  assert.ok(contarCategorias(toolsList).length >= 4);
+  assert.ok(contarPrecos(toolsList).length >= 2);
+  assert.notEqual(RARA, CATEGORIA);
+  assert.ok(semRara.length < toolsList.length && semRara.length >= 12);
+});
+
+for (const [barra, campo, valor] of [
+  ["filtros", "categoria", CATEGORIA],
+  ["filtro-preco", "preco", PRECO],
+]) {
+  test(`foco: o clique num chip de ${campo} devolve o foco ao chip novo de mesmo valor`, () => {
+    abrir();
+    createApp({ toolsList, hostsList });
+    const velho = chipDe(barra, valor);
+    velho.focus();
+    clicar(barra, velho);
+    const novo = comFoco();
+    assert.notEqual(novo, velho, "o chip foi redesenhado");
+    assert.equal(novo, chipDe(barra, valor));
+    assert.equal(novo.getAttribute("aria-pressed"), "true");
+    /* Desmarcar (clicar de novo) também mantém o foco no chip. */
+    clicar(barra, novo);
+    assert.equal(comFoco(), chipDe(barra, valor));
+    assert.equal(comFoco().getAttribute("aria-pressed"), "false");
+  });
+}
+
+test("foco: a API chega com o foco num chip, e ele volta ao chip novo de mesmo valor", () => {
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+  chipDe("filtro-preco", PRECO).focus();
+  app.usarDados({ toolsList: daApi, hostsList });
+  assert.equal(comFoco(), chipDe("filtro-preco", PRECO));
+});
+
+test("foco: a API não tem mais o valor do chip com foco, e ele vai para o 1º chip da mesma barra", () => {
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+  const rara = chipDe("filtros", RARA);
+  rara.focus();
+  clicar("filtros", rara);
+  app.usarDados({ toolsList: semRara, hostsList });
+  assert.equal(chipDe("filtros", RARA), undefined, "o chip sumiu");
+  assert.equal(comFoco(), pagina.el("filtros").filhos[0]);
+  assert.equal(comFoco().dataset.categoria, TODAS);
+});
+
+test("foco: a API chega com o foco num card que continua, e ele volta ao card novo", () => {
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+  /* O 3º card continua na lista da API (ela só tira o 1º item). */
+  const velho = pagina.el("catalogo").filhos[2];
+  assert.ok(velho.href);
+  velho.focus();
+  app.usarDados({ toolsList: daApi, hostsList });
+  assert.notEqual(comFoco(), velho, "o card foi redesenhado");
+  assert.ok(pagina.el("catalogo").filhos.includes(comFoco()));
+  assert.equal(comFoco().href, velho.href);
+});
+
+test("foco: com o foco fora da grade e dos chips, a API não o move", () => {
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+  pagina.el("busca").focus();
+  app.usarDados({ toolsList: daApi, hostsList });
+  assert.equal(comFoco(), pagina.el("busca"));
+});
+
+test("foco: Limpar filtros, com o foco nele, leva o foco para a busca", () => {
+  abrir("?q=zzzz-nada");
+  createApp({ toolsList, hostsList });
+  assert.equal(contador(), "Nenhuma ferramenta encontrada");
+  /* O desenharVazio escreve o botão por innerHTML; aqui ele entra à mão na caixa vazia. */
+  const botao = new No("button");
+  botao.dataset.acao = "limpar";
+  pagina.el("catalogo").filhos[0].filhos.push(botao);
+  botao.focus();
+  clicar("catalogo", botao);
+  assert.equal(comFoco(), pagina.el("busca"));
+  assert.ok(nomes().length > 0);
 });
