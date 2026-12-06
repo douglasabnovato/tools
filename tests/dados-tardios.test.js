@@ -6,7 +6,7 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../js/renderer.js";
-import { TODAS, filtrarCatalogo } from "../js/filtros.js";
+import { TODAS, filtrarCatalogo, contarCategorias, contarPrecos } from "../js/filtros.js";
 import { toolsList } from "../data/tools.js";
 import { hostsList } from "../data/host.js";
 
@@ -87,7 +87,13 @@ function abrir(busca = "", { carregando = false } = {}) {
   const doDocumento = [];
   globalThis.window = { addEventListener() {}, scrollY: 0 };
   globalThis.location = { search: busca, pathname: "/tools/" };
-  globalThis.history = { replaceState() {} };
+  /* Como no navegador, o replaceState muda o endereço: um teste de clique antes da API lê a URL que o clique deixou
+     (R19 do Esp QA do #80, item 3). */
+  globalThis.history = {
+    replaceState(_estado, _titulo, url) {
+      location.search = url.startsWith("?") ? url : "";
+    },
+  };
   globalThis.document = {
     readyState: carregando ? "loading" : "complete",
     title: "",
@@ -123,6 +129,9 @@ const pressionado = (barra) => {
   const [chip] = chips;
   return chip.dataset.categoria ?? chip.dataset.preco;
 };
+/* O número de cada chip da barra, na ordem da tela (o chip é o texto e o <span> da contagem). */
+const numeros = (barra) =>
+  pagina.el(barra).filhos.map((c) => [c.dataset.categoria ?? c.dataset.preco, Number(c.filhos.at(-1).textContent)]);
 const nomes = () => pagina.el("catalogo").filhos.map((c) => c.partes[".nome"].textContent);
 const contador = () => pagina.el("contador").textContent;
 const clicar = (id, alvo) => pagina.el(id).ouvintes.click.forEach((f) => f({ target: alvo }));
@@ -183,6 +192,51 @@ test("com categoria, cobrança e busca da URL, a API troca os cards e mantém os
     depois.slice(0, 12).map((i) => i.title),
   );
   assert.equal(contador(), `Exibindo ${Math.min(12, depois.length)} de ${depois.length} ferramentas`);
+  /* Os números dos chips também vêm da lista nova: cada barra conta dentro do filtro da outra (R19 do #80, item 2). */
+  const naCobranca = filtrados(daApi, { preco: PRECO });
+  const naCategoria = filtrados(daApi, { categoria: CATEGORIA });
+  assert.deepEqual(numeros("filtros"), [[TODAS, naCobranca.length], ...contarCategorias(naCobranca)]);
+  assert.deepEqual(numeros("filtro-preco"), [[TODAS, naCategoria.length], ...contarPrecos(naCategoria)]);
+  assert.notEqual(naCobranca.length, filtrados(toolsList, { preco: PRECO }).length, "a API muda os números");
+});
+
+test("depois da API, a aba Hospedagens mostra a lista nova, e não só a seção aberta (R19 do #80, item 1)", () => {
+  const hosts = [nova(8, { category: hostsList[0].category, pricing: hostsList[0].pricing }), ...hostsList.slice(1)];
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+
+  app.usarDados({ toolsList: daApi, hostsList: hosts });
+  clicar("aba-host");
+
+  assert.deepEqual(
+    nomes(),
+    hosts.slice(0, 12).map((i) => i.title),
+  );
+  assert.equal(contador(), `Exibindo ${hosts.length} de ${hosts.length} hospedagens`);
+});
+
+test("um filtro clicado antes da API continua depois dela (R19 do #80, item 3)", () => {
+  abrir();
+  const app = createApp({ toolsList, hostsList });
+  clicar(
+    "filtros",
+    pagina.el("filtros").filhos.find((c) => c.dataset.categoria === CATEGORIA),
+  );
+  clicar(
+    "filtro-preco",
+    pagina.el("filtro-preco").filhos.find((c) => c.dataset.preco === PRECO),
+  );
+  assert.equal(location.search, `?c=${encodeURIComponent(CATEGORIA)}&preco=${PRECO}`);
+
+  app.usarDados({ toolsList: daApi, hostsList });
+
+  const depois = filtrados(daApi, { categoria: CATEGORIA, preco: PRECO });
+  assert.equal(pressionado("filtros"), CATEGORIA);
+  assert.equal(pressionado("filtro-preco"), PRECO);
+  assert.deepEqual(
+    nomes(),
+    depois.slice(0, 12).map((i) => i.title),
+  );
 });
 
 test("a paginação do Ver mais continua depois da API", () => {
@@ -235,6 +289,8 @@ test("se a categoria some da API, o filtro volta para Todas e a cobrança fica",
 });
 
 test("a API antes do DOMContentLoaded: a página já abre com a lista nova e o filtro da URL", () => {
+  /* O main.js de hoje não chega aqui: ele chama o createApp depois do esperarAte, já com a página carregada. O teste
+     guarda o caminho para quem mudar essa ordem (R19 do #80, item 4). */
   /* "Nova 1" é de uma categoria que a cópia local também tem; a URL pede a cobrança que só existe na API. */
   const soNaApi = [nova(1, { pricing: "Assinatura" }), ...toolsList];
   abrir("?preco=Assinatura", { carregando: true });
