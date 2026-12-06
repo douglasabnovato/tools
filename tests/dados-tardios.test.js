@@ -335,3 +335,99 @@ test("um chip clicado depois da API filtra a lista nova", () => {
   );
   assert.ok(nomes().includes("Nova 1"));
 });
+
+/* tools#81: um link com filtro que só existe na API. A cópia local não tem o valor, e o lerUrl põe Todas; a URL
+   continua com ele até a pessoa mexer nos filtros. */
+const SO_NA_API = { category: "Laboratório", pricing: "Assinatura" };
+const comNovos = [nova(1, SO_NA_API), nova(2, { category: SO_NA_API.category }), ...toolsList];
+const LINK = `?c=${encodeURIComponent(SO_NA_API.category)}&preco=${SO_NA_API.pricing}`;
+
+test("tools#81: os valores do link não existem na cópia local, só na API", () => {
+  assert.equal(filtrados(toolsList, { categoria: SO_NA_API.category }).length, 0);
+  assert.equal(filtrados(toolsList, { preco: SO_NA_API.pricing }).length, 0);
+  assert.equal(filtrados(comNovos, { categoria: SO_NA_API.category }).length, 2);
+});
+
+test("tools#81: o link com filtro que só existe na API vale quando a API chega", () => {
+  abrir(LINK);
+  const app = createApp({ toolsList, hostsList });
+  assert.equal(pressionado("filtros"), TODAS, "a cópia local não tem a categoria");
+  assert.equal(pressionado("filtro-preco"), TODAS);
+  clicar("ver-mais");
+
+  app.usarDados({ toolsList: comNovos, hostsList });
+
+  assert.equal(pressionado("filtros"), SO_NA_API.category);
+  assert.equal(pressionado("filtro-preco"), SO_NA_API.pricing);
+  assert.deepEqual(nomes(), ["Nova 1"]);
+  assert.equal(contador(), "Exibindo 1 de 1 ferramenta");
+  assert.equal(location.search, LINK, "o endereço continua o do link");
+});
+
+test("tools#81: o link vale também pela metade (só a categoria)", () => {
+  abrir(`?c=${encodeURIComponent(SO_NA_API.category)}&preco=${PRECO}`);
+  const app = createApp({ toolsList, hostsList });
+  assert.equal(pressionado("filtro-preco"), PRECO, "a cobrança existe na cópia local");
+
+  app.usarDados({ toolsList: comNovos, hostsList });
+
+  assert.equal(pressionado("filtros"), SO_NA_API.category);
+  assert.equal(pressionado("filtro-preco"), PRECO);
+  /* "Nova 2" é a única da categoria nova com a cobrança do link. */
+  assert.deepEqual(nomes(), ["Nova 2"]);
+  assert.equal(contador(), "Exibindo 1 de 1 ferramenta");
+});
+
+test("tools#81: uma cobrança escolhida antes da API não é desfeita pelo link", () => {
+  abrir(LINK);
+  const app = createApp({ toolsList, hostsList });
+  clicar(
+    "filtro-preco",
+    pagina.el("filtro-preco").filhos.find((c) => c.dataset.preco === PRECO),
+  );
+  assert.equal(location.search, `?preco=${PRECO}`, "o clique reescreve o endereço");
+
+  app.usarDados({ toolsList: comNovos, hostsList });
+
+  assert.equal(pressionado("filtros"), TODAS);
+  assert.equal(pressionado("filtro-preco"), PRECO);
+  assert.deepEqual(
+    nomes(),
+    filtrados(comNovos, { preco: PRECO })
+      .slice(0, 12)
+      .map((i) => i.title),
+  );
+});
+
+test("tools#81: Todas clicado antes da API, ou a outra aba, também vencem o link", () => {
+  abrir(LINK);
+  const app = createApp({ toolsList, hostsList });
+  clicar(
+    "filtros",
+    pagina.el("filtros").filhos.find((c) => c.dataset.categoria === TODAS),
+  );
+  app.usarDados({ toolsList: comNovos, hostsList });
+  assert.equal(pressionado("filtros"), TODAS);
+  assert.equal(pressionado("filtro-preco"), TODAS);
+
+  abrir(LINK);
+  const outro = createApp({ toolsList, hostsList });
+  clicar("aba-host");
+  outro.usarDados({ toolsList: comNovos, hostsList });
+  assert.equal(pressionado("filtros"), TODAS);
+  assert.deepEqual(
+    nomes(),
+    hostsList.slice(0, 12).map((i) => i.title),
+  );
+});
+
+test("tools#81: um valor do link que nem a API conhece continua Todas, e o outro vale", () => {
+  abrir(`?c=${encodeURIComponent(SO_NA_API.category)}&preco=Inexistente`);
+  const app = createApp({ toolsList, hostsList });
+
+  app.usarDados({ toolsList: comNovos, hostsList });
+
+  assert.equal(pressionado("filtros"), SO_NA_API.category);
+  assert.equal(pressionado("filtro-preco"), TODAS);
+  assert.deepEqual(nomes(), ["Nova 1", "Nova 2"]);
+});

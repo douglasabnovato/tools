@@ -397,14 +397,18 @@ export function createApp({ toolsList, hostsList }) {
   }
 
   /* Troca as listas (ex.: a API respondeu depois da cópia local) mantendo seção, filtro, busca e paginação.
-     Não religa eventos: ligarEventos roda uma vez só, em iniciar. */
+     Não religa eventos: ligarEventos roda uma vez só, em iniciar.
+     O filtro vem da URL, e não do estado: um ?c= ou ?preco= que só existe na API virou Todas no lerUrl, mas continua no
+     endereço até a pessoa mexer nos filtros (cada mexida reescreve a URL pelo sincronizarUrl). Assim o link volta a
+     valer quando a API chega, e o que a pessoa escolheu antes dela não se desfaz (tools#81). */
   function usarDados(dados) {
     secoes.tools.lista = dados.toolsList;
     secoes.host.lista = dados.hostsList;
     if (!iniciado) return;
     const lista = secoes[estado.secao].lista;
-    estado.categoria = valorValido(lista, "category", estado.categoria);
-    estado.preco = valorValido(lista, "pricing", estado.preco);
+    const url = new URLSearchParams(location.search);
+    estado.categoria = valorValido(lista, "category", url.get("c"));
+    estado.preco = valorValido(lista, "pricing", url.get("preco"));
     montarFiltros();
     renderizar();
   }
