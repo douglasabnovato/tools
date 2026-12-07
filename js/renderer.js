@@ -97,8 +97,25 @@ export function createApp({ toolsList, hostsList }) {
     const naCobranca = filtrarCatalogo(lista, { preco: estado.preco });
     const naCategoria = filtrarCatalogo(lista, { categoria: estado.categoria });
 
+    const chip = focoDentro(el.filtros) ?? focoDentro(el.filtroPreco);
+    const campo = chip && ("categoria" in chip.dataset ? "categoria" : "preco");
+    const valor = chip?.dataset[campo];
+
     el.filtros.replaceChildren(...barra("categoria", "Todas", naCobranca.length, contarCategorias(naCobranca)));
     el.filtroPreco.replaceChildren(...barra("preco", "Qualquer cobrança", naCategoria.length, contarPrecos(naCategoria)));
+
+    /* O chip redesenhado é outro elemento: o foco volta ao chip novo de mesmo valor. Se o valor sumiu (a API não o tem),
+       vai para o primeiro chip da mesma barra, e não para o body (WCAG 2.4.3, tools#82). */
+    if (chip) {
+      const chips = [...(campo === "categoria" ? el.filtros : el.filtroPreco).children];
+      (chips.find((c) => c.dataset[campo] === valor) ?? chips[0])?.focus();
+    }
+  }
+
+  /* O elemento com foco, se ele está dentro do contêiner que vai ser redesenhado; senão, null (tools#82). */
+  function focoDentro(conteiner) {
+    const ativo = document.activeElement;
+    return ativo && ativo !== conteiner && conteiner.contains(ativo) ? ativo : null;
   }
 
   /* Botões de uma barra. O filtro ativo continua na barra mesmo com 0 itens, para poder ser desmarcado. */
@@ -128,6 +145,9 @@ export function createApp({ toolsList, hostsList }) {
     const no = el.modelo.content.cloneNode(true);
     const link = no.querySelector(".card");
     const img = no.querySelector("img");
+    /* A identidade do item, para devolver o foco ao card redesenhado: o endereço muda quando a API traz o slug e o
+       detalhe, e dois itens podem ter o mesmo site (tools#82, R19 do #84). */
+    link.dataset.id = item.title;
 
     if (item.slug && item.detalhe) {
       /* Item com página de detalhe: abre detalhe.html na mesma aba. */
@@ -175,11 +195,18 @@ export function createApp({ toolsList, hostsList }) {
   function desenharVazio() {
     const caixa = document.createElement("div");
     caixa.className = "empty";
-    caixa.innerHTML = `
-      <h2>Nada encontrado</h2>
-      <p>Nenhuma ${secoes[estado.secao].singular} corresponde aos filtros atuais.</p>
-      <button type="button" class="btn-more" data-acao="limpar">Limpar filtros</button>`;
+    const titulo = document.createElement("h2");
+    titulo.textContent = "Nada encontrado";
+    const texto = document.createElement("p");
+    texto.textContent = `Nenhuma ${secoes[estado.secao].singular} corresponde aos filtros atuais.`;
+    const limpar = document.createElement("button");
+    limpar.type = "button";
+    limpar.className = "btn-more";
+    limpar.dataset.acao = "limpar";
+    limpar.textContent = "Limpar filtros";
+    caixa.append(titulo, texto, limpar);
     el.catalogo.replaceChildren(caixa);
+    return limpar;
   }
 
   /* Atualiza o contador de resultados e os controles de paginação. */
@@ -196,11 +223,17 @@ export function createApp({ toolsList, hostsList }) {
   function renderizar() {
     const filtrados = filtrar();
     const visiveis = filtrados.slice(0, estado.visiveis);
+    /* O card com foco: o card redesenhado é outro elemento (tools#82). Guarda a identidade e a posição dele. */
+    const focado = focoDentro(el.catalogo);
+    const id = focado?.dataset.id;
+    const posicao = id === undefined ? -1 : [...el.catalogo.children].indexOf(focado);
 
     if (observador) observador.disconnect();
 
     if (filtrados.length === 0) {
-      desenharVazio();
+      const limpar = desenharVazio();
+      /* O card com foco sumiu com a lista: o foco vai ao "Limpar filtros" (R19 do #84). */
+      if (id !== undefined) limpar.focus();
       atualizarControles(0, 0);
       return;
     }
@@ -209,6 +242,13 @@ export function createApp({ toolsList, hostsList }) {
     visiveis.forEach((item) => fragmento.appendChild(criarCard(item)));
 
     el.catalogo.replaceChildren(fragmento);
+    /* Se o item continua na lista, o foco volta ao card dele. Se saiu, vai ao card da mesma posição, ou ao último, e
+       não ao body (R19 do #84). Só a API muda a grade com o foco num card: o clique num chip e a busca deixam o foco fora
+       dela. */
+    if (id !== undefined) {
+      const cards = [...el.catalogo.children];
+      (cards.find((c) => c.dataset.id === id) ?? cards[Math.min(posicao, cards.length - 1)]).focus();
+    }
     el.catalogo.classList.remove("grid-enter");
     void el.catalogo.offsetWidth;
     el.catalogo.classList.add("grid-enter");
@@ -328,6 +368,8 @@ export function createApp({ toolsList, hostsList }) {
 
     el.catalogo.addEventListener("click", (evento) => {
       if (!evento.target.closest('[data-acao="limpar"]')) return;
+      /* O botão some com a lista cheia de novo: quem estava nele vai para a busca, e não para o body (tools#82). */
+      const noBotao = focoDentro(el.catalogo);
       estado.categoria = TODAS;
       estado.preco = TODAS;
       estado.busca = "";
@@ -336,6 +378,7 @@ export function createApp({ toolsList, hostsList }) {
       montarFiltros();
       renderizar();
       sincronizarUrl();
+      if (noBotao) el.busca.focus();
     });
 
     el.busca.addEventListener(
@@ -358,8 +401,12 @@ export function createApp({ toolsList, hostsList }) {
     });
 
     el.verMais.addEventListener("click", () => {
+      const antes = el.catalogo.children.length;
+      const noBotao = document.activeElement === el.verMais;
       estado.visiveis += INCREMENTO;
       renderizar();
+      /* O foco vai ao 1º card novo, o padrão do "carregar mais": no fim da lista, o botão some (R19 do #84). */
+      if (noBotao) el.catalogo.children[antes]?.focus();
     });
 
     el.tema.addEventListener("click", () => {
@@ -397,14 +444,19 @@ export function createApp({ toolsList, hostsList }) {
   }
 
   /* Troca as listas (ex.: a API respondeu depois da cópia local) mantendo seção, filtro, busca e paginação.
-     Não religa eventos: ligarEventos roda uma vez só, em iniciar. */
+     Não religa eventos: ligarEventos roda uma vez só, em iniciar.
+     O filtro vem da URL, e não do estado: um ?c= ou ?preco= que só existe na API virou Todas no lerUrl, mas continua no
+     endereço até a pessoa mexer na tela: um chip, a aba, Limpar filtros, a busca, o X da busca e o Esc
+     reescrevem a URL pelo sincronizarUrl. Assim o link volta a valer quando a API chega, e o que a pessoa escolheu
+     antes dela não se desfaz (tools#81). */
   function usarDados(dados) {
     secoes.tools.lista = dados.toolsList;
     secoes.host.lista = dados.hostsList;
     if (!iniciado) return;
     const lista = secoes[estado.secao].lista;
-    estado.categoria = valorValido(lista, "category", estado.categoria);
-    estado.preco = valorValido(lista, "pricing", estado.preco);
+    const url = new URLSearchParams(location.search);
+    estado.categoria = valorValido(lista, "category", url.get("c"));
+    estado.preco = valorValido(lista, "pricing", url.get("preco"));
     montarFiltros();
     renderizar();
   }

@@ -27,9 +27,12 @@
 }
 
 /* 2. Marca: logo e nome learnTECH. */
+/* Alvo de toque de 44 px no celular (regra da casa; E8 das referências do Esp UX/UI). */
 .brand {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
+  min-height: 44px;
   gap: 0.55rem;
   flex-shrink: 0;
   font-family: var(--font-title);
@@ -59,6 +62,7 @@
 }
 
 .tab {
+  min-height: 44px;
   padding: 0.4rem 0.95rem;
   border: 0;
   border-radius: 999px;
@@ -104,8 +108,9 @@
 
 .search input {
   width: 100%;
+  min-height: 44px;
   padding: 0.55rem 2.4rem 0.55rem 2.35rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-campo);
   border-radius: 999px;
   background: var(--surface);
   font-size: 0.88rem;
@@ -118,7 +123,13 @@
 
 .search input:focus {
   border-color: var(--accent);
-  outline: none;
+}
+
+/* O contorno do foco: com a --border-campo, só a troca de cor da borda dava 1,06:1 entre sem foco e com foco
+   no claro (R19 do Esp UX/UI do #72). */
+.search input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .search-hint {
@@ -164,8 +175,8 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--border);
   border-radius: 50%;
   background: var(--surface);
@@ -227,6 +238,45 @@
 @media (max-width: 420px) {
   .brand span.brand-text {
     display: none;
+  }
+
+  /* Com os alvos de 44 px (logo e tema), a primeira linha não cabia em 328 px e quebrava depois da carga
+     (CLS 0,41). Abas e espaços um pouco mais justos mantêm marca, abas e tema numa linha só. */
+  .header-inner {
+    gap: 0.5rem;
+  }
+
+  /* Abas flexíveis (tools#71): ocupam o espaço entre a marca e o tema, a partir do tamanho do próprio nome. O nome
+     nunca é cortado: se o texto crescer (espaçamento da W-1.4.12, tradução automática), a linha quebra em vez de pôr
+     reticências (R19 do Esp UX/UI do #74, achado 1). Com a fonte reserva medida (layout.css), essa quebra é a mesma
+     antes e depois da carga da Inter, então não há salto (antes: CLS 0,425 a 420 px com o texto a 125%). */
+  .tabs {
+    flex: 1 1 auto;
+  }
+
+  .tab {
+    flex: 1 1 auto;
+    padding-inline: 0.6rem;
+    white-space: nowrap;
+  }
+}
+
+/* Onde marca, abas e tema não cabem numa linha (358 px com o texto a 100%; em em, acompanha o tamanho de texto do
+   navegador), a marca e o tema ficam na 1ª linha e as abas descem inteiras para a 2ª, sem reticências (W-1.4.10). */
+@media (max-width: 22.4em) {
+  .icon-btn#alternar-tema {
+    margin-left: auto;
+  }
+
+  /* Com o texto do navegador a 150% ou mais, as 2 abas não cabem lado a lado nem na linha toda (a 320 px, a 2ª ia
+     até 352 px e era cortada): elas quebram, uma por linha (R19 do Esp UX/UI, reconferência do #74). O raio de 26 px
+     é a pílula numa linha e um retângulo arredondado em duas. */
+  .tabs {
+    order: 2;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    margin-left: 0;
+    border-radius: 26px;
   }
 }
 

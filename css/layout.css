@@ -2,6 +2,51 @@
    1. Tema  2. Base  3. Acessibilidade  4. Página  5. Filtros  6. Resultado e grade
    7. Paginação e estado vazio  8. Celular  9. Movimento reduzido */
 
+/* Fontes reserva com as medidas da Inter e da Space Grotesk (tools#71). Enquanto as fontes do Google carregam
+   (assíncronas, display=swap), o texto sai na Arial ajustada para a mesma largura e altura de linha, e a troca não move
+   o layout. Medidas no Chromium em 04/12/2026: a largura de um texto do site na fonte ÷ na Arial do mesmo peso
+   (size-adjust), e fontBoundingBoxAscent/Descent ÷ size-adjust (ascent e descent). A Arial só tem 400 e 700: o 500
+   usa a regular e o 600 a negrito, cada um com a sua medida. Sem Arial (Android), vale a fonte seguinte da pilha. */
+@font-face {
+  font-family: "Inter reserva";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 400;
+  size-adjust: 104.88%;
+  ascent-override: 92.49%;
+  descent-override: 22.88%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Inter reserva";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 500;
+  size-adjust: 105.89%;
+  ascent-override: 91.6%;
+  descent-override: 22.66%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Inter reserva";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600;
+  size-adjust: 101.69%;
+  ascent-override: 95.39%;
+  descent-override: 23.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Space Grotesk reserva";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 700;
+  size-adjust: 98.7%;
+  ascent-override: 99.3%;
+  descent-override: 29.4%;
+  line-gap-override: 0%;
+}
+
 /* 1. Tema: cores, raios, largura e fontes. O tema claro troca só as cores. */
 :root {
   --bg: #0c0d10;
@@ -9,6 +54,8 @@
   --surface-2: #1a1c21;
   --border: #26282e;
   --border-strong: #363941;
+  /* A borda dos campos (a busca): ≥ 3:1 contra o fundo, WCAG 1.4.11. O --border fica para os cards. */
+  --border-campo: #737882;
   --text: #f2f3f5;
   --text-muted: #9ea3ad;
   --text-faint: #8a8f98;
@@ -23,8 +70,8 @@
   --maxw: 1180px;
   --gutter: clamp(1rem, 4vw, 2.5rem);
   --header-h: 68px;
-  --font-title: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-title: "Space Grotesk", "Space Grotesk reserva", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", "Inter reserva", ui-sans-serif, system-ui, -apple-system, sans-serif;
   color-scheme: dark;
 }
 
@@ -34,6 +81,7 @@
   --surface-2: #f4f3f0;
   --border: #e4e2dd;
   --border-strong: #d1cec6;
+  --border-campo: #6f737b;
   --text: #16181d;
   --text-muted: #5b6068;
   --text-faint: #686c74;
@@ -125,6 +173,24 @@ select {
   white-space: nowrap;
 }
 
+/* Link que abre em nova aba: um ↗ visível depois do texto, para quem enxerga (learntech-content#70). O leitor de
+   tela ouve o " (abre em nova aba)" do .sr-only, e o ícone não tem texto (content vazio). A cor é a do texto do
+   link (currentColor), então o contraste e o hover são os dele. O card tem o próprio ↗ (.go) e fica de fora. */
+a[target="_blank"]:not(.card)::after {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-start: 0.3em;
+  vertical-align: -0.05em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11 11 5M6 5h5v5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11 11 5M6 5h5v5'/%3E%3C/svg%3E") center / contain no-repeat;
+  /* No alto contraste, o fundo seria trocado pela cor da página e o ícone sumiria. */
+  forced-color-adjust: none;
+}
+
 /* 4. Página: contêiner, espaçamento e introdução (selo, título e texto). */
 .container {
   width: 100%;
@@ -193,6 +259,7 @@ select {
 }
 
 .chip {
+  min-height: 44px;
   padding: 0.42rem 0.85rem;
   border: 1px solid var(--border);
   border-radius: 999px;
