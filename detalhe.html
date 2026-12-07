@@ -36,9 +36,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./public/apple-touch-icon.png" />
     <link rel="manifest" href="./public/site.webmanifest" />
 
-    <!-- A miniatura (o LCP da página) e os dados vêm da API: a conexão abre junto com o HTML, antes de o JS ler o #id.
-         Duas, porque a imagem vai sem CORS e o fetch dos dados vai com CORS (tools, C7 do MVP). -->
-    <link rel="preconnect" href="https://learntech-content.douglasabnovato.workers.dev" />
+    <!-- O fetch dos dados (que diz qual é a miniatura, o LCP) vai em modo CORS, sem credenciais: abre essa conexão junto com o HTML.
+         A conexão com credenciais (miniatura e SDK) já abre pelo <script id="learntech-sdk"> abaixo (tools, C7 do MVP). -->
     <link rel="preconnect" href="https://learntech-content.douglasabnovato.workers.dev" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
