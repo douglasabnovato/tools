@@ -36,9 +36,15 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./public/apple-touch-icon.png" />
     <link rel="manifest" href="./public/site.webmanifest" />
 
-    <!-- O fetch dos dados (que diz qual é a miniatura, o LCP) vai em modo CORS, sem credenciais: abre essa conexão junto com o HTML.
+    <!-- A miniatura (o LCP) só é conhecida depois que os dois JSON da API chegam, e o fetch deles só sai depois de detalhe.js → api.js → config.js.
+         Os preload pedem os JSON junto com o HTML (CORS, sem credenciais, como o fetch de api.js) e os modulepreload achatam a cadeia de módulos.
          A conexão com credenciais (miniatura e SDK) já abre pelo script do SDK (id learntech-sdk) abaixo (tools, C7 do MVP). -->
-    <link rel="preconnect" href="https://learntech-content.douglasabnovato.workers.dev" crossorigin />
+    <link rel="preload" href="https://learntech-content.douglasabnovato.workers.dev/v1/tools/ferramentas.json" as="fetch" crossorigin />
+    <link rel="preload" href="https://learntech-content.douglasabnovato.workers.dev/v1/tools/hospedagens.json" as="fetch" crossorigin />
+    <link rel="modulepreload" href="./js/api.js" />
+    <link rel="modulepreload" href="./js/config.js" />
+    <link rel="modulepreload" href="./js/utils.js" />
+    <link rel="modulepreload" href="./js/video.js" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" data-assincrono />
