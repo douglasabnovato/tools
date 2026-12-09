@@ -56,4 +56,33 @@ test("o corpo de cada cópia é o JSON cru do gerador, não uma versão formatad
   assert.deepEqual(fora, [], "cópias que não são a saída crua do gerador: rode npm run copias no learntech-content");
 });
 
+/* Os arquivos do bloco de cópias do .prettierignore: as linhas depois do comentário "# Cópias geradas", até a primeira
+   linha vazia. Uma pasta termina em "/" e conta com todos os .js de dentro. Quem muda o cabeçalho "GERADO" tira o
+   arquivo das 2 checagens acima; este bloco não depende do cabeçalho (item 47, X9 da R19 da Esp QA no item 45). */
+function doBlocoDeCopias() {
+  const linhas = fs.readFileSync(path.join(RAIZ, ".prettierignore"), "utf8").split(/\r?\n/);
+  const inicio = linhas.findIndex((l) => l.startsWith("# Cópias geradas"));
+  if (inicio < 0) return [];
+  const bloco = [];
+  for (const l of linhas.slice(inicio + 1)) {
+    if (!l.trim()) break;
+    if (!l.startsWith("#")) bloco.push(l.trim());
+  }
+  return bloco.flatMap((e) =>
+    e.endsWith("/")
+      ? fs
+          .readdirSync(path.join(RAIZ, e))
+          .filter((n) => /\.(js|jsx)$/.test(n))
+          .map((n) => e + n)
+      : [e],
+  );
+}
+
+test("todo arquivo do bloco de cópias do .prettierignore tem o cabeçalho GERADO", () => {
+  const bloco = doBlocoDeCopias();
+  assert.ok(bloco.length > 0, "o bloco de cópias do .prettierignore sumiu?");
+  const sem = bloco.filter((rel) => !fs.readFileSync(path.join(RAIZ, rel), "utf8").startsWith("/* GERADO por learntech-content"));
+  assert.deepEqual(sem, [], "cópias do bloco sem o cabeçalho GERADO: rode npm run copias no learntech-content");
+});
+
 /* Fim de copias-geradas.test.js */
