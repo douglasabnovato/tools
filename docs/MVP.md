@@ -2,7 +2,7 @@
 
 **Nível:** N3 (produto). Proposta do Claude em 10/11/2026; o autor confirma.
 **Resumo:** 8 de 12 aplicáveis atendidos (20/11/2026)
-**Finalizado:** não. Falta do código: LCP da página de ferramenta abaixo de 2,5 s com cache frio (#58). Falta do autor: decidir a hipótese (#23, proposta escrita) e a ferramenta de medição (#24, recomendação escrita), ligar os alertas do Dependabot e levar a `developer` para a `main`.
+**Finalizado:** não. Falta do código: LCP do detalhe abaixo de 2,5 s (3,2 s na produção em 09/12; o preload do #87 está na developer, e a medida espera o deploy). Falta do autor: decidir a hipótese (#23, proposta escrita) e a ferramenta de medição (#24, recomendação escrita), ligar os alertas do Dependabot e levar a `developer` para a `main`.
 
 Régua: `engenharia/arquitetura/padroes.md`. "Atende" só com comando, data e resultado.
 
@@ -19,7 +19,7 @@ O catálogo de ferramentas e hospedagens do dia a dia de quem desenvolve, com pa
 | 4 | Escopo enxuto | Atende | Seção "Fora do MVP" abaixo, com as decisões do autor. |
 | 5 | Medição de uso | Não atende | Sem painel de visitas. A API registra só as identificações (D1). Recomendação pontuada das ferramentas gratuitas em 20/11/2026 ([medicao.md](https://github.com/douglasabnovato/learntech-content/blob/main/docs/estrategia/medicao.md)): Cloudflare Web Analytics. A escolha e a conta são do autor ([learntech-content#24](https://github.com/douglasabnovato/learntech-content/issues/24)). |
 | 6 | Falhas tratadas | Atende | `e2e/estados.spec.mjs` no learntech-content contra a produção em 20/11/2026, 2 rodadas sem falha: home com a API lenta e fora do ar (cópia de reserva), detalhe com "Carregando detalhes..." com a API lenta e "Detalhes indisponíveis" com "Tentar novamente" com a API fora, busca sem resultado com "Nada encontrado"; falha da API coberta por `tests/api.test.js`. |
-| 7 | Desempenho aceitável | Parcial | `npm run ux:lighthouse` (móvel) contra a produção em 19/11/2026, depois da `main`: home 97 (LCP 2,0 s, CLS 0); ferramenta 73 com cache frio (LCP 4,9 s) e de 94 a 97 nas rodadas seguintes. A fachada do vídeo, que tira o iframe do YouTube do carregamento, está na `developer` ([#58](https://github.com/douglasabnovato/tools/issues/58)). CLS no celular com rede lenta (`e2e/estabilidade.spec.mjs`, 20/11/2026): 0,001 e 0, e a tools#64 pode fechar. |
+| 7 | Desempenho aceitável | Parcial | Lighthouse móvel na produção em 09/12/2026, 3 rodadas por página ([`docs/claudeia/08-lighthouse-2026-12-09.md`](claudeia/08-lighthouse-2026-12-09.md)): home 100 de performance, com LCP de 1,6 s; detalhe 93, com LCP de 3,2 s, ainda acima da meta de 2,5 s. As 4 categorias ficam em 90 ou mais nas 6 rodadas, o que cumpre a [#58](https://github.com/douglasabnovato/tools/issues/58). O LCP do detalhe é o conteúdo da ferramenta, que espera o JSON da API. Na `developer`, e ainda não na produção: o preconnect para o host da API ([#86](https://github.com/douglasabnovato/tools/pull/86)) e o preload dos JSON e dos módulos ([#87](https://github.com/douglasabnovato/tools/pull/87)). CLS no celular com rede lenta (`e2e/estabilidade.spec.mjs`, 20/11/2026): 0,001 e 0. Falta medir de novo depois do deploy da `developer` na `main`, que é do autor. |
 | 8 | Acessibilidade básica | Atende | Produção, axe em 20/11/2026 (`npm run e2e`, projeto acessibilidade): 0 violações em home e ferramenta. Lighthouse de acessibilidade de 99 a 100 na produção em 19/11/2026. |
 | 9 | Segurança e conformidade | Parcial | `npm audit --omit=dev` em 10/11/2026: 0 vulnerabilidades. Alertas do Dependabot desligados (`gh api .../dependabot/alerts` responde 403 em 10/11/2026; ligar é do autor). Sem segredo no código. CSP por `meta` nas três páginas, na `developer` ([#59](https://github.com/douglasabnovato/tools/issues/59)). |
 | 10 | Entrega confiável | Atende | `gh api repos/douglasabnovato/tools/rulesets` em 10/11/2026: ruleset "main protegida" ativo (check `verificar` obrigatório, sem force push, sem apagar a `main`). CI em todo push e PR. |
@@ -35,3 +35,4 @@ O catálogo de ferramentas e hospedagens do dia a dia de quem desenvolve, com pa
 
 ## Histórico
 - 10/11/2026: primeira tabela, depois do ciclo de acessibilidade e busca nos quatro sites.
+- 09/12/2026: critério 7 atualizado com o Lighthouse móvel na produção (home 100 e LCP de 1,6 s; detalhe 93 e LCP de 3,2 s) e o #86 e o #87 na `developer`. Segue Parcial pelo LCP do detalhe.

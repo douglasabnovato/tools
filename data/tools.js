@@ -27,7 +27,7 @@ export const toolsList = [
     "pricing": "Descontinuado",
     "thumb": "https://learntech-content.douglasabnovato.workers.dev/media/tools/mockingbird.webp",
     "thumbPequena": "https://learntech-content.douglasabnovato.workers.dev/media/tools/320/mockingbird.webp",
-    "site_url": "https://gomockingbird.com/home"
+    "site_url": "https://web.archive.org/web/20250428192858/https://gomockingbird.com/home"
   },
   {
     "title": "Whimsical",
@@ -160,7 +160,7 @@ export const toolsList = [
     "description": "Dashboards conectados a planilhas, bancos e Analytics, compartilháveis por link.",
     "category": "Dados",
     "pricing": "Gratuito",
-    "thumb": "https://www.google.com/s2/favicons?domain=datastudio.google.com&sz=256",
+    "thumb": "https://www.gstatic.com/analytics-lego/svg/ic_looker_studio.svg",
     "thumbFit": "contain",
     "site_url": "https://datastudio.google.com/"
   },

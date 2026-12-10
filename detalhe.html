@@ -36,6 +36,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./public/apple-touch-icon.png" />
     <link rel="manifest" href="./public/site.webmanifest" />
 
+    <!-- A miniatura (o LCP) só é conhecida depois que os dois JSON da API chegam, e o fetch deles só sai depois de detalhe.js → api.js → config.js.
+         preload-detalhe.js pede os JSON junto com o HTML, só quando há id válido; os modulepreload achatam a cadeia de módulos.
+         A conexão com credenciais (miniatura e SDK) já abre pelo script do SDK (id learntech-sdk) abaixo (tools, C7 do MVP). -->
+    <script src="./js/preload-detalhe.js"></script>
+    <link rel="modulepreload" href="./js/api.js" />
+    <link rel="modulepreload" href="./js/config.js" />
+    <link rel="modulepreload" href="./js/utils.js" />
+    <link rel="modulepreload" href="./js/video.js" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" media="print" data-assincrono />
