@@ -78,6 +78,9 @@ test("cada peso usado tem a sua fonte reserva, na Arial certa e com as medidas d
     const f = faces.find((r) => r.declaracoes.get("font-family") === `"${familia}"` && r.declaracoes.get("font-weight") === peso);
     assert.ok(f, `falta a @font-face "${familia}" ${peso}`);
     assert.match(f.declaracoes.get("src"), new RegExp(`^local\\("${arial}"\\)`), `${familia} ${peso}: a reserva é a ${arial}`);
+    /* O Linux não tem Arial: sem a Liberation Sans, o e2e semanal deu CLS 0,144 a 320 px com o texto a 125% (22/12). */
+    const liberation = arial.replace("Arial", "Liberation Sans");
+    assert.ok(f.declaracoes.get("src").includes(`local("${liberation}")`), `${familia} ${peso}: falta a ${liberation}`);
     for (const [prop, valor] of Object.entries({ ...medidas, "line-gap-override": "0%" })) {
       assert.equal(f.declaracoes.get(prop), valor, `${familia} ${peso}: ${prop}`);
     }
