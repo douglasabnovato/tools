@@ -2,7 +2,7 @@
 
 **Nível:** N3 (produto). Proposta do Claude em 10/11/2026; o autor confirma.
 **Resumo:** 8 de 12 aplicáveis atendidos (20/11/2026)
-**Finalizado:** não. Falta do código: LCP do detalhe abaixo de 2,5 s (3,2 s na produção em 09/12; o preload do #87 está na developer, e a medida espera o deploy). Falta do autor: decidir a hipótese (#23, proposta escrita) e a ferramenta de medição (#24, recomendação escrita), ligar os alertas do Dependabot e levar a `developer` para a `main`.
+**Finalizado:** não. Falta do código: LCP do detalhe abaixo de 2,5 s (3,1 s na produção em 21/12, já com o preload do #87; o passo seguinte é a #68, que espera o deploy da API). Falta do autor: decidir a hipótese (#23, proposta escrita) e a ferramenta de medição (#24, recomendação escrita), ligar os alertas do Dependabot e publicar a API ([learntech-content#35](https://github.com/douglasabnovato/learntech-content/issues/35)).
 
 Régua: `engenharia/arquitetura/padroes.md`. "Atende" só com comando, data e resultado.
 
@@ -19,7 +19,7 @@ O catálogo de ferramentas e hospedagens do dia a dia de quem desenvolve, com pa
 | 4 | Escopo enxuto | Atende | Seção "Fora do MVP" abaixo, com as decisões do autor. |
 | 5 | Medição de uso | Não atende | Sem painel de visitas. A API registra só as identificações (D1). Recomendação pontuada das ferramentas gratuitas em 20/11/2026 ([medicao.md](https://github.com/douglasabnovato/learntech-content/blob/main/docs/estrategia/medicao.md)): Cloudflare Web Analytics. A escolha e a conta são do autor ([learntech-content#24](https://github.com/douglasabnovato/learntech-content/issues/24)). |
 | 6 | Falhas tratadas | Atende | `e2e/estados.spec.mjs` no learntech-content contra a produção em 20/11/2026, 2 rodadas sem falha: home com a API lenta e fora do ar (cópia de reserva), detalhe com "Carregando detalhes..." com a API lenta e "Detalhes indisponíveis" com "Tentar novamente" com a API fora, busca sem resultado com "Nada encontrado"; falha da API coberta por `tests/api.test.js`. |
-| 7 | Desempenho aceitável | Parcial | Lighthouse móvel na produção em 09/12/2026, 3 rodadas por página ([`docs/claudeia/08-lighthouse-2026-12-09.md`](claudeia/08-lighthouse-2026-12-09.md)): home 100 de performance, com LCP de 1,6 s; detalhe 93, com LCP de 3,2 s, ainda acima da meta de 2,5 s. As 4 categorias ficam em 90 ou mais nas 6 rodadas, o que cumpre a [#58](https://github.com/douglasabnovato/tools/issues/58). O LCP do detalhe é o conteúdo da ferramenta, que espera o JSON da API. Na `developer`, e ainda não na produção: o preconnect para o host da API ([#86](https://github.com/douglasabnovato/tools/pull/86)) e o preload dos JSON e dos módulos ([#87](https://github.com/douglasabnovato/tools/pull/87)). CLS no celular com rede lenta (`e2e/estabilidade.spec.mjs`, 20/11/2026): 0,001 e 0. Falta medir de novo depois do deploy da `developer` na `main`, que é do autor. |
+| 7 | Desempenho aceitável | Parcial | Lighthouse móvel na produção (main 5b3e5ed) em 21/12/2026, mediana de 3 rodadas: home com LCP de 1,6 s; detalhe com 3,1 s, ainda acima da meta de 2,5 s. Performance de 92 a 100 nas 6 rodadas, CLS de até 0,009. O preconnect ([#86](https://github.com/douglasabnovato/tools/pull/86)) e o preload dos JSON ([#87](https://github.com/douglasabnovato/tools/pull/87)), no ar desde 10/12/2026, quase não mudaram o LCP do detalhe (3,2 s em 09/12). Ele é a miniatura, que só é conhecida quando a lista inteira chega (120 kB comprimidos). O passo seguinte é pedir só o item ([#68](https://github.com/douglasabnovato/tools/issues/68)), mas `/v1/tools/ferramentas/figma.json` responde 404 na produção: depende do deploy da API ([learntech-content#35](https://github.com/douglasabnovato/learntech-content/issues/35)), que é do autor. A medida anterior está em [`docs/claudeia/08-lighthouse-2026-12-09.md`](claudeia/08-lighthouse-2026-12-09.md). |
 | 8 | Acessibilidade básica | Atende | Produção, axe em 20/11/2026 (`npm run e2e`, projeto acessibilidade): 0 violações em home e ferramenta. Lighthouse de acessibilidade de 99 a 100 na produção em 19/11/2026. |
 | 9 | Segurança e conformidade | Parcial | `npm audit --omit=dev` em 10/11/2026: 0 vulnerabilidades. Alertas do Dependabot desligados (`gh api .../dependabot/alerts` responde 403 em 10/11/2026; ligar é do autor). Sem segredo no código. CSP por `meta` nas três páginas, na `developer` ([#59](https://github.com/douglasabnovato/tools/issues/59)). |
 | 10 | Entrega confiável | Atende | `gh api repos/douglasabnovato/tools/rulesets` em 10/11/2026: ruleset "main protegida" ativo (check `verificar` obrigatório, sem force push, sem apagar a `main`). CI em todo push e PR. |
@@ -36,3 +36,13 @@ O catálogo de ferramentas e hospedagens do dia a dia de quem desenvolve, com pa
 ## Histórico
 - 10/11/2026: primeira tabela, depois do ciclo de acessibilidade e busca nos quatro sites.
 - 09/12/2026: critério 7 atualizado com o Lighthouse móvel na produção (home 100 e LCP de 1,6 s; detalhe 93 e LCP de 3,2 s) e o #86 e o #87 na `developer`. Segue Parcial pelo LCP do detalhe.
+- 21/12/2026: critério 7 medido de novo na produção, depois do deploy de 10/12. Lighthouse 13 móvel, 1ª visita, 3 rodadas em série por página:
+
+  | Página | LCP das 3 rodadas | Mediana | Performance | CLS |
+  |---|---|---|---|---|
+  | Home | 1,55 / 1,61 / 3,07 s | 1,61 s | 100 / 100 / 93 | 0,002 / 0,009 / 0,009 |
+  | Detalhe (`?id=figma`) | 3,08 / 3,26 / 2,92 s | 3,08 s | 94 / 92 / 95 | 0 |
+
+  - A 3ª rodada da home destoou (TBT de 138 ms, contra 0 e 2 ms nas outras).
+  - Descartado: pedir a miniatura junto com o HTML pelo nome `/media/tools/<slug>.webp`. Só 44 dos 109 itens seguem esse nome; os outros 65 dariam um pedido perdido.
+  - Segue Parcial pelo LCP do detalhe.
