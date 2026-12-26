@@ -6,10 +6,12 @@
    (assíncronas, display=swap), o texto sai na Arial ajustada para a mesma largura e altura de linha, e a troca não move
    o layout. Medidas no Chromium em 04/12/2026: a largura de um texto do site na fonte ÷ na Arial do mesmo peso
    (size-adjust), e fontBoundingBoxAscent/Descent ÷ size-adjust (ascent e descent). A Arial só tem 400 e 700: o 500
-   usa a regular e o 600 a negrito, cada um com a sua medida. Sem Arial (Android), vale a fonte seguinte da pilha. */
+   usa a regular e o 600 a negrito, cada um com a sua medida. No Linux não há
+   Arial: a Liberation Sans, desenhada com as mesmas larguras, faz o papel dela com as mesmas medidas. Sem nenhuma das
+   duas (Android), vale a fonte seguinte da pilha. */
 @font-face {
   font-family: "Inter reserva";
-  src: local("Arial"), local("ArialMT");
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
   font-weight: 400;
   size-adjust: 104.88%;
   ascent-override: 92.49%;
@@ -19,7 +21,7 @@
 
 @font-face {
   font-family: "Inter reserva";
-  src: local("Arial"), local("ArialMT");
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
   font-weight: 500;
   size-adjust: 105.89%;
   ascent-override: 91.6%;
@@ -29,7 +31,7 @@
 
 @font-face {
   font-family: "Inter reserva";
-  src: local("Arial Bold"), local("Arial-BoldMT");
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
   font-weight: 600;
   size-adjust: 101.69%;
   ascent-override: 95.39%;
@@ -39,7 +41,7 @@
 
 @font-face {
   font-family: "Space Grotesk reserva";
-  src: local("Arial Bold"), local("Arial-BoldMT");
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
   font-weight: 600 700;
   size-adjust: 98.7%;
   ascent-override: 99.3%;
@@ -185,8 +187,10 @@ a[target="_blank"]:not(.card)::after {
   margin-inline-start: 0.3em;
   vertical-align: -0.05em;
   background-color: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11 11 5M6 5h5v5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11 11 5M6 5h5v5'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11 11 5M6 5h5v5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11 11 5M6 5h5v5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
   /* No alto contraste, o fundo seria trocado pela cor da página e o ícone sumiria. */
   forced-color-adjust: none;
 }
