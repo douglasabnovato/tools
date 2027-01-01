@@ -191,11 +191,13 @@
 
   .tag {
     max-width: 100%;
+    white-space: normal;
   }
 
   .tag-price {
     flex-shrink: 1;
     max-width: 100%;
+    padding-inline: 0.25rem;
     white-space: normal;
   }
 }

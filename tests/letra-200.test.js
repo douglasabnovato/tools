@@ -44,4 +44,19 @@ test("o preço do card quebra em linhas, em vez de ser cortado", () => {
   );
 });
 
+test("a largura mínima do card acompanha a letra e, com a letra normal, é a mesma de antes", () => {
+  const css = ["layout.css", "detalhe.css"].map((f) => readFileSync(new URL(`../css/${f}`, import.meta.url), "utf8")).join("");
+  const colunas = [...css.matchAll(/auto-fill, minmax\((.*), 1fr\)\)/g)].map((m) => m[1]);
+  assert.equal(colunas.length, 3);
+  for (const c of colunas) {
+    const [, px, rem] = c.match(/^min\(100%, max\((\d+)px, ([\d.]+)rem\)\)$/);
+    assert.equal(rem * 16, Number(px));
+  }
+});
+
+test("o preço tem a margem menor no celular, para Descontinuado caber", () => {
+  const css = readFileSync(new URL("../css/cards.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-width: 15em\) \{[\s\S]*\.tag-price \{[^}]*padding-inline: 0\.25rem;/);
+});
+
 /* Fim de letra-200.test.js */

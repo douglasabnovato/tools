@@ -271,7 +271,7 @@
 /* 7. Galeria: imagens em grade, com legenda. */
 .detalhe-galeria {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(260px, 16.25rem)), 1fr));
   gap: 1rem;
 }
 
