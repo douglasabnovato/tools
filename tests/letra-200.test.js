@@ -31,8 +31,7 @@ test("a busca desce para a 2ª linha no limite de sempre com a letra normal, e a
   assert.ok(vale(limite, 1024, 32));
 });
 
-test("o título quebra, e as colunas de links do rodapé descem", () => {
-  assert.match(faixa(ler("layout.css"), CELULAR), /h1,[^{]*\{[^}]*overflow-wrap: anywhere;/);
+test("as colunas de links do rodapé descem", () => {
   assert.match(faixa(ler("footer.css"), CELULAR), /\.footer-links \{[^}]*flex-wrap: wrap;/);
 });
 
@@ -69,6 +68,10 @@ test("a descrição do card tem limite de linhas com a letra normal e aparece in
   for (let px = 320; px <= 2560; px++) assert.ok(vale(midias[0], px, 32), String(px));
   assert.match(css, /\n\.card-desc \{[^}]*-webkit-line-clamp: 3;/);
   assert.match(css, /@media \(max-width: 720px\) \{[\s\S]*?\.card-desc \{[^}]*-webkit-line-clamp: 2;/);
+});
+
+test("no celular com a letra a 200%, todo texto da página pode quebrar a palavra longa, e não só os títulos", () => {
+  assert.match(faixa(ler("layout.css"), CELULAR), /\n  main \{\s*overflow-wrap: anywhere;\s*hyphens: auto;\s*hyphenate-limit-chars: 8;/);
 });
 
 /* Fim de letra-200.test.js */
