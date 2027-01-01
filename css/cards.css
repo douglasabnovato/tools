@@ -177,9 +177,7 @@
   }
 
   .card-desc {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -202,8 +200,9 @@
   }
 }
 
-/* Letra a 200%, do celular ao computador: a descrição aparece inteira, porque em 2 ou 3 linhas cabem poucas palavras.
-   Nenhuma destas faixas existe com a letra normal. */
+/* Letra a 200%, do celular ao computador: a descrição aparece inteira, porque em 3 linhas cabem poucas palavras.
+   Cada faixa vai de A px até B em, e só existe com a letra acima de A/B (cerca de 16 px): com a letra normal, nenhuma.
+   Com a letra a 32 px, as quatro se encostam, de 0 a 3.168 px. Entre 100% e 200% sobram vãos, com o limite de sempre. */
 @media (max-width: 15em),
   (min-width: 480px) and (max-width: 29.9em),
   (min-width: 900px) and (max-width: 56em),
