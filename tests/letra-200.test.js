@@ -59,4 +59,16 @@ test("o preço tem a margem menor no celular, para Descontinuado caber", () => {
   assert.match(css, /@media \(max-width: 15em\) \{[\s\S]*\.tag-price \{[^}]*padding-inline: 0\.25rem;/);
 });
 
+test("a descrição do card tem limite de linhas com a letra normal e aparece inteira a 200%", () => {
+  const css = ler("cards.css");
+  const midias = [...css.matchAll(/@media ([^{]+) \{\s*\.card-desc \{[^}]*-webkit-line-clamp: none;/g)].map((m) =>
+    m[1].replace(/\s+/g, " "),
+  );
+  assert.equal(midias.length, 1);
+  for (let px = 280; px <= 2560; px++) assert.equal(vale(midias[0], px, 16), false, String(px));
+  for (let px = 320; px <= 2560; px++) assert.ok(vale(midias[0], px, 32), String(px));
+  assert.match(css, /\n\.card-desc \{[^}]*-webkit-line-clamp: 3;/);
+  assert.match(css, /@media \(max-width: 720px\) \{[\s\S]*?\.card-desc \{[^}]*-webkit-line-clamp: 2;/);
+});
+
 /* Fim de letra-200.test.js */
