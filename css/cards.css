@@ -202,4 +202,18 @@
   }
 }
 
+/* Letra a 200%, do celular ao computador: a descrição aparece inteira, porque em 2 ou 3 linhas cabem poucas palavras.
+   Nenhuma destas faixas existe com a letra normal. */
+@media (max-width: 15em),
+  (min-width: 480px) and (max-width: 29.9em),
+  (min-width: 900px) and (max-width: 56em),
+  (min-width: 1600px) and (max-width: 99em) {
+  .card-desc {
+    display: block;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Fim de cards.css */
