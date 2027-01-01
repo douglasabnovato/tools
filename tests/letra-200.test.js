@@ -35,12 +35,12 @@ test("as colunas de links do rodapé descem", () => {
   assert.match(faixa(ler("footer.css"), CELULAR), /\.footer-links \{[^}]*flex-wrap: wrap;/);
 });
 
-test("o preço do card quebra em linhas, em vez de ser cortado", () => {
-  const css = readFileSync(new URL("../css/cards.css", import.meta.url), "utf8");
-  assert.match(
-    css,
-    /@media \(max-width: 15em\) \{\s*\.card-tags \{\s*flex-wrap: wrap;[\s\S]*\.tag-price \{[^}]*max-width: 100%;[^}]*white-space: normal;/,
-  );
+test("as etiquetas do card descem de linha em qualquer tela, em vez de terminar em reticências", () => {
+  const css = ler("cards.css");
+  const regra = (seletor) => css.match(new RegExp(`\\n\\.${seletor} \\{([^}]*)\\}`))[1];
+  assert.match(regra("card-tags"), /flex-wrap: wrap;/);
+  assert.match(regra("tag"), /max-width: 100%;/);
+  assert.doesNotMatch(regra("tag") + regra("tag-price"), /ellipsis|overflow|nowrap/);
 });
 
 test("a largura mínima do card acompanha a letra e, com a letra normal, é a mesma de antes", () => {
