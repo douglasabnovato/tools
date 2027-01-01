@@ -1,0 +1,47 @@
+/* letra-200.test.js: com a letra do navegador aumentada, nada sai da tela no celular nem no tablet. As medidas no navegador
+   estão no PR; aqui ficam os limites em em, que acompanham a letra, e as faixas que não existem com a letra normal. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const ler = (caminho) => readFileSync(new URL(`../css/${caminho}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+/* O corpo de todos os @media com esta condição, e se ela vale numa tela de `px` com a letra de `letra` px. */
+const faixa = (css, midia) =>
+  css
+    .split(/\n(?= ?@media )/)
+    .filter((b) => b.trimStart().startsWith(`@media ${midia}`))
+    .join("\n");
+const vale = (midia, px, letra) =>
+  midia.split(", ").some((c) =>
+    [...c.matchAll(/\((min|max)-width: ([\d.]+)(px|em)\)/g)].every(([, lado, n, u]) => {
+      const limite = Number(n) * (u === "em" ? letra : 1);
+      return lado === "min" ? px >= limite : px <= limite;
+    }),
+  );
+const CELULAR = "(max-width: 15em)";
+
+test("com a letra normal, a faixa do celular não existe; a 200%, ela vale de 320 a 375 px", () => {
+  for (let px = 280; px <= 2000; px++) assert.equal(vale(CELULAR, px, 16), false, String(px));
+  for (const px of [320, 360, 375]) assert.ok(vale(CELULAR, px, 32), String(px));
+});
+
+test("a busca desce para a 2ª linha no limite de sempre com a letra normal, e antes com a letra grande", () => {
+  const limite = /@media (\(max-width: [\d.]+em\)) \{\s*\.header-inner \{\s*flex-wrap: wrap;/.exec(ler("header.css"))[1];
+  assert.ok(vale(limite, 860, 16) && !vale(limite, 861, 16));
+  assert.ok(vale(limite, 1024, 32));
+});
+
+test("o título quebra, e as colunas de links do rodapé descem", () => {
+  assert.match(faixa(ler("layout.css"), CELULAR), /h1,[^{]*\{[^}]*overflow-wrap: anywhere;/);
+  assert.match(faixa(ler("footer.css"), CELULAR), /\.footer-links \{[^}]*flex-wrap: wrap;/);
+});
+
+test("o preço do card quebra em linhas, em vez de ser cortado", () => {
+  const css = readFileSync(new URL("../css/cards.css", import.meta.url), "utf8");
+  assert.match(
+    css,
+    /@media \(max-width: 15em\) \{\s*\.card-tags \{\s*flex-wrap: wrap;[\s\S]*\.tag-price \{[^}]*max-width: 100%;[^}]*white-space: normal;/,
+  );
+});
+
+/* Fim de letra-200.test.js */

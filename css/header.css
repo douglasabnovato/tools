@@ -206,8 +206,8 @@
   display: block;
 }
 
-/* 6. Telas menores: até 860 px a busca desce para a segunda linha; até 420 px fica só o logo. */
-@media (max-width: 860px) {
+/* 6. Telas menores: até 860 px (53.75em, para acompanhar a letra do navegador) a busca desce para a segunda linha; até 420 px fica só o logo. */
+@media (max-width: 53.75em) {
   .header-inner {
     flex-wrap: wrap;
     gap: 0.6rem;
