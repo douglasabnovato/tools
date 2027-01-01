@@ -423,4 +423,24 @@ a[target="_blank"]:not(.card)::after {
   }
 }
 
+/* Letra do navegador aumentada no celular: 15em é a tela com menos de 15 letras de largura (320 px com a letra a 200%).
+   Com a letra normal, seriam 240 px, então nada muda. */
+@media (max-width: 15em) {
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 8;
+  }
+
+  .page-intro h1 {
+    font-size: min(1.9rem, 14vw);
+  }
+
+  .eyebrow {
+    max-width: 100%;
+  }
+}
+
 /* Fim de layout.css */

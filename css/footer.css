@@ -111,4 +111,23 @@
   }
 }
 
+/* Letra do navegador aumentada no celular: 15em é a tela com menos de 15 letras de largura (320 px com a letra a 200%).
+   Com a letra normal, seriam 240 px, então nada muda. */
+@media (max-width: 15em) {
+  .footer-brand {
+    max-width: 100%;
+  }
+
+  /* As duas colunas de links ficam uma embaixo da outra, e o nome comprido quebra em linhas. */
+  .footer-links {
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    max-width: 100%;
+  }
+
+  .footer-col {
+    max-width: 100%;
+  }
+}
+
 /* Fim de footer.css */

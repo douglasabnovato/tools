@@ -183,4 +183,21 @@
   }
 }
 
+/* Letra do navegador aumentada no celular: o preço quebra em linhas, em vez de ser cortado pelo card. */
+@media (max-width: 15em) {
+  .card-tags {
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    max-width: 100%;
+  }
+
+  .tag-price {
+    flex-shrink: 1;
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
 /* Fim de cards.css */
