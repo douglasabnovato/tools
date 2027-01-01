@@ -67,7 +67,9 @@ test("a descrição do card tem limite de linhas com a letra normal e aparece in
   for (let px = 280; px <= 2560; px++) assert.equal(vale(midias[0], px, 16), false, String(px));
   for (let px = 320; px <= 2560; px++) assert.ok(vale(midias[0], px, 32), String(px));
   assert.match(css, /\n\.card-desc \{[^}]*-webkit-line-clamp: 3;/);
-  assert.match(css, /@media \(max-width: 720px\) \{[\s\S]*?\.card-desc \{[^}]*-webkit-line-clamp: 2;/);
+  const celular = css.match(/@media \(max-width: 720px\) \{[\s\S]*?\n\}/)[0];
+  assert.match(celular, /\.card-desc \{\s*font-size: 0\.875rem;\s*\}/);
+  assert.doesNotMatch(celular, /line-clamp/);
 });
 
 test("no celular com a letra a 200%, todo texto da página pode quebrar a palavra longa, e não só os títulos", () => {
