@@ -225,6 +225,11 @@
     display: none;
   }
 
+  /* Sem a dica, o campo vazio não tem nada à direita: o espaço vai para o convite, que cortava com a letra grande. */
+  .search input:placeholder-shown {
+    padding-right: 0.8rem;
+  }
+
   .tabs {
     margin-left: auto;
   }

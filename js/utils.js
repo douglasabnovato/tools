@@ -30,4 +30,15 @@ export function cortarTexto(texto, max = 160) {
   return `${(espaco > max / 2 ? corte.slice(0, espaco) : corte).replace(/[\s,.;:]+$/, "")}…`;
 }
 
+/* O convite do campo de busca: inteiro, ou só "Buscar" na faixa em que o inteiro não cabe (celular com a letra do navegador
+   a 150% ou mais). O nome do campo, no aria-label, não muda. */
+export function ajustarConvite(campo, faixaEstreita) {
+  const inteiro = campo.placeholder;
+  const aplicar = () => {
+    campo.placeholder = faixaEstreita.matches ? "Buscar" : inteiro;
+  };
+  aplicar();
+  faixaEstreita.addEventListener("change", aplicar);
+}
+
 /* Fim de utils.js */
