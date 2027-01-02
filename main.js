@@ -3,7 +3,7 @@
 import { toolsList } from "./data/tools.js";
 import { hostsList } from "./data/host.js";
 import { createApp } from "./js/renderer.js";
-import { listaValida } from "./js/utils.js";
+import { ajustarConvite, listaValida } from "./js/utils.js";
 import { buscarRecurso, resolverMidia, esperarAte, carregarIdentificacao } from "./js/api.js";
 
 /* Tempo máximo esperando a API antes de desenhar com a cópia local (mesmo valor do career). */
@@ -24,6 +24,9 @@ async function carregarCatalogo() {
   }
 }
 
+/* Antes da espera pela API, para o convite não trocar com a pessoa já olhando. Em em, a faixa acompanha a letra do
+   navegador: com a letra normal são 248 px, e ela não existe. */
+ajustarConvite(document.getElementById("busca"), window.matchMedia("(max-width: 15.5em)"));
 carregarIdentificacao("tools");
 const remoto = carregarCatalogo();
 const primeiro = await esperarAte(remoto, ESPERA_API_MS);
